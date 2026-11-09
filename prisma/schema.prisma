@@ -13,6 +13,16 @@ enum Role {
   MODERATOR
   ADMIN
   SUPER_ADMIN
+  PARTNER
+}
+
+// Un partenaire voit un tableau de bord en lecture seule (thèmes, challenges,
+// utilisateurs) et peut contacter un utilisateur par email. Ce n'est jamais
+// un rôle de modération : il ne peut ni publier, ni bloquer, ni modérer.
+enum PartnerType {
+  ECOUTANT
+  AFFAIRE
+  ONG
 }
 
 enum ArticleStatus {
@@ -63,8 +73,14 @@ enum ReportReason {
 model User {
   id             String                   @id @default(cuid())
   email          String                   @unique
+  // Null tant que l'adresse n'a pas été confirmée via le lien envoyé par email.
+  // Remise à null à chaque changement d'email (auto ou par un admin), pour
+  // repérer les adresses mal saisies qui font rebondir les envois.
+  emailVerifiedAt DateTime?
   passwordHash   String
   role           Role                     @default(YOUNG_SPEAKER)
+  // Uniquement renseigné quand role = PARTNER.
+  partnerType    PartnerType?
   profile        Profile?
   articles       Article[]
   votes          Vote[]
@@ -77,6 +93,10 @@ model User {
   moodCheckIns   MoodCheckIn[]
   experienceReactions ExperienceReaction[]
   engagementReminders EngagementReminderLog[]
+  sentPartnerMessages PartnerMessage[] @relation("PartnerMessageSender")
+  receivedPartnerMessages PartnerMessage[] @relation("PartnerMessageRecipient")
+  emailVerificationTokens EmailVerificationToken[]
+  surveyAnswers SurveyAnswer[]
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   deletedAt      DateTime?
@@ -107,6 +127,9 @@ model Profile {
   // Nom complet, facultatif : jamais affiché publiquement, utilisé uniquement
   // pour personnaliser les documents privés (ex. certificat de challenge).
   fullName    String?
+  // Facultatif : pas demandé à l'inscription si non fourni, ajoutable ensuite
+  // depuis le profil du tableau de bord.
+  phone       String?
   avatarUrl   String?
   ageRange    String?
   city        String?
@@ -180,6 +203,7 @@ model WeeklyTheme {
   announcedAt DateTime?
   articles    Article[]
   reminders   EngagementReminderLog[]
+  odds        ThemeOdd[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -240,9 +264,12 @@ model Challenge {
   sensitive      Boolean                  @default(false)
   // Horodatage de l'email annonçant la disponibilité du challenge (envoyé une seule fois).
   announcedAt    DateTime?
+  // Un seul challenge « Défi ODD du mois » actif à la fois (vérifié côté serveur).
+  isOddMonthlyChallenge Boolean           @default(false)
   startsAt       DateTime
   endsAt         DateTime
   participations ChallengeParticipation[]
+  odds           ChallengeOdd[]
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
 
@@ -402,4 +429,142 @@ model AwarenessCampaign {
   articles    Article[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+// Trace d'audit : un partenaire (ou un membre du staff) contacte un
+// utilisateur par email depuis la plateforme. Permet de vérifier qui a
+// contacté qui, important puisque les destinataires peuvent être des mineurs.
+model PartnerMessage {
+  id        String   @id @default(cuid())
+  senderId  String
+  userId    String
+  subject   String
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+  sender    User     @relation("PartnerMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  user      User     @relation("PartnerMessageRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([senderId])
+}
+
+// Jeton à usage unique envoyé par email pour confirmer qu'une adresse existe
+// vraiment (à l'inscription et à chaque changement d'email). Même mécanisme
+// que les sessions : hachage stocké, jamais le jeton en clair.
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ===== ODD (Objectifs de développement durable) =====================
+// Couche ajoutée aux thèmes et challenges existants, sans espace séparé :
+// on relie, on ne duplique pas. Le nombre de contributions par ODD se
+// calcule toujours via le thème ou le challenge lié, jamais stocké sur la
+// contribution elle-même — changer l'ODD d'un thème recalcule tout seul.
+
+enum SurveyQuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  SCALE
+}
+
+enum SurveyStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+model Odd {
+  id          String   @id @default(cuid())
+  number      Int      @unique
+  nameShort   String
+  nameSimple  String
+  description String   @db.Text
+  color       String
+  icon        String
+  isActive    Boolean  @default(true)
+  themeLinks     ThemeOdd[]
+  challengeLinks ChallengeOdd[]
+  surveys        Survey[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ThemeOdd {
+  id        String      @id @default(cuid())
+  themeId   String
+  oddId     String
+  principal Boolean     @default(false)
+  theme     WeeklyTheme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  odd       Odd         @relation(fields: [oddId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([themeId, oddId])
+}
+
+model ChallengeOdd {
+  id          String    @id @default(cuid())
+  challengeId String
+  oddId       String
+  principal   Boolean   @default(false)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  odd         Odd       @relation(fields: [oddId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([challengeId, oddId])
+}
+
+// Baromètre jeunesse : sondages courts liés à un ODD.
+model Survey {
+  id        String             @id @default(cuid())
+  oddId     String
+  title     String
+  startsAt  DateTime
+  endsAt    DateTime
+  status    SurveyStatus       @default(DRAFT)
+  odd       Odd                @relation(fields: [oddId], references: [id], onDelete: Cascade)
+  questions SurveyQuestion[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+}
+
+model SurveyQuestion {
+  id       String             @id @default(cuid())
+  surveyId String
+  text     String
+  type     SurveyQuestionType
+  options  String[]
+  order    Int                @default(0)
+  survey   Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  answers  SurveyAnswer[]
+}
+
+// Une réponse par personne (compte) ou par appareil (sans compte), jamais
+// les deux pour la même question. Nom/email ne sont collectés que pour les
+// réponses sans compte, et ne sortent jamais des résultats agrégés ni de
+// l'export CSV — seules les valeurs et région/âge/genre y figurent.
+model SurveyAnswer {
+  id              String   @id @default(cuid())
+  questionId      String
+  userId          String?
+  sessionHash     String?
+  value           String
+  region          String?
+  ageRange        String?
+  gender          String?
+  respondentName  String?
+  respondentEmail String?
+  createdAt       DateTime @default(now())
+  question SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([questionId, userId])
+  @@unique([questionId, sessionHash])
 }

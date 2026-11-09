@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUp, Medal, Ribbon } from "lucide-react";
 import { ExplorerCard } from "@/components/article-explorer";
 import { Avatar } from "@/components/avatar";
+import { SpeakerPodium } from "@/components/speaker-podium";
 import { getActiveCampaign } from "@/lib/campaign";
 import { getSpeakerStats } from "@/lib/speaker-stats";
 import { db } from "@/lib/db";
@@ -14,7 +15,7 @@ export default async function Home() {
   const now = new Date();
   const weekStart = new Date(now);
   weekStart.setDate(weekStart.getDate() - 7);
-  const [databaseArticles, speakers, currentTheme, currentChallenge, topWeeklyVotes, activeCampaign] = await Promise.all([
+  const [databaseArticles, speakers, currentTheme, currentChallenge, topWeeklyVotes, activeCampaign, oddMonthlyChallenge] = await Promise.all([
     db.article.findMany({
       where: { status: "APPROVED", deletedAt: null },
       include: { category: true, campaign: true, author: { include: { profile: true } } },
@@ -40,10 +41,28 @@ export default async function Home() {
       take: 1,
     }),
     getActiveCampaign(),
+    db.challenge.findFirst({
+      where: { isOddMonthlyChallenge: true, startsAt: { lte: now }, endsAt: { gte: now } },
+      include: { odds: { where: { principal: true }, include: { odd: true }, take: 1 }, _count: { select: { participations: true } } },
+    }),
   ]);
+  const oddMonthlyOdd = oddMonthlyChallenge?.odds[0]?.odd;
   const specialTheme = activeCampaign?.themePrompt
     ? { ...activeCampaign, participations: await db.article.count({ where: { campaignId: activeCampaign.id, status: "APPROVED", deletedAt: null } }) }
     : null;
+
+  // Classement des Young Speakers ayant écrit sur le thème spécial, par total de votes reçus sur ces articles.
+  const specialThemeVoteRanking = specialTheme
+    ? await db.article.groupBy({ by: ["authorId"], where: { campaignId: specialTheme.id, status: "APPROVED", deletedAt: null }, _sum: { voteCount: true }, orderBy: { _sum: { voteCount: "desc" } }, take: 3 })
+    : [];
+  const specialThemeAuthors = specialThemeVoteRanking.length
+    ? await db.user.findMany({ where: { id: { in: specialThemeVoteRanking.map((row) => row.authorId) } }, include: { profile: true } })
+    : [];
+  const specialThemeRanking = specialThemeVoteRanking.map((row) => {
+    const profile = specialThemeAuthors.find((author) => author.id === row.authorId)?.profile;
+    const name = profile?.displayName ?? "Young Speaker";
+    return { name, username: profile?.username ?? row.authorId, initials: initials(name), color: avatarColor(profile?.username ?? row.authorId), weeklyVotes: row._sum.voteCount ?? 0 };
+  }).filter((speaker) => speaker.weeklyVotes > 0);
 
   // Young Speaker de la semaine : l'article ayant reçu le plus de votes ces sept derniers jours.
   const spotlightArticle = topWeeklyVotes[0]
@@ -90,7 +109,11 @@ export default async function Home() {
       <div className="hero-visual" aria-hidden="true"><div className="blob"/><div className="portrait"/><div className="floating-note one">Mon histoire peut aider.</div><div className="floating-note two"><i>✦</i> Ici, on m’écoute vraiment.</div></div>
     </section>
 
-    {specialTheme && <section className="section section-soft"><div className="container"><div className="theme-card special" style={{ "--campaign-color": specialTheme.color } as React.CSSProperties}><div><span className="eyebrow"><Ribbon size={14} style={{ verticalAlign: "-2px" }} /> Thème spécial · {specialTheme.name}</span><h2>« {specialTheme.themePrompt} »</h2></div><div className="theme-cta"><Link className="button light" href="/dashboard/new-article">Écrire sur ce thème <ArrowRight size={17}/></Link><small>Tu peux écrire sous pseudonyme</small></div></div></div></section>}
+    {specialTheme && <section className="section section-soft"><div className="container"><div className="theme-card special" style={{ "--campaign-color": specialTheme.color } as React.CSSProperties}><div><span className="eyebrow"><Ribbon size={14} style={{ verticalAlign: "-2px" }} /> Thème spécial · {specialTheme.name}</span><h2>« {specialTheme.themePrompt} »</h2></div><div className="theme-cta"><Link className="button light" href="/dashboard/new-article">Écrire sur ce thème <ArrowRight size={17}/></Link><small>Tu peux écrire sous pseudonyme</small></div></div>
+      {specialThemeRanking.length > 0 && <div className="podium-section" style={{ paddingTop: "2.5rem" }}><div className="podium-head"><span className="eyebrow">Classement · {specialTheme.name}</span><h2>Leurs voix sur<br/>le thème spécial.</h2><p>Les Young Speakers les plus soutenus sur « {specialTheme.themePrompt} ».</p></div><SpeakerPodium ranked={specialThemeRanking} /></div>}
+    </div></section>}
+
+    {oddMonthlyChallenge && oddMonthlyOdd && <section className="section section-soft"><div className="container"><div className="theme-card special" style={{ "--campaign-color": oddMonthlyOdd.color } as React.CSSProperties}><div><span className="eyebrow">Défi ODD {oddMonthlyOdd.number} du mois · {oddMonthlyOdd.nameSimple}</span><h2>« {oddMonthlyChallenge.title} »</h2><p>{oddMonthlyChallenge.description}</p><div className="theme-stats"><span><b>{oddMonthlyChallenge._count.participations}</b><small>participation{oddMonthlyChallenge._count.participations !== 1 ? "s" : ""}</small></span></div></div><div className="theme-cta"><Link className="button light" href={`/challenges/${oddMonthlyChallenge.slug}`}>Je participe <ArrowRight size={17}/></Link><a className="text-link" style={{ display: "block", marginTop: ".8rem", color: "#fff" }} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${oddMonthlyChallenge.title} ${process.env.NEXT_PUBLIC_APP_URL ?? "https://youngspeaker.org"}/challenges/${oddMonthlyChallenge.slug}`)}`}>Partager sur WhatsApp</a></div></div></div></section>}
 
     {spotlight && <section className="section" style={{ paddingTop: 0, paddingBottom: "3rem" }}><div className="container"><Link href={`/articles/${spotlight.slug}`} className="spotlight-card"><span className="eyebrow">Young Speaker de la semaine</span><h2>{spotlight.author} : « {spotlight.title} »</h2><span className="text-link">Lire son texte <ArrowRight size={16}/></span></Link></div></section>}
 

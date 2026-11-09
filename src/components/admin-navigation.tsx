@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, FileCheck2, HeartPulse, LayoutDashboard, MessageSquareQuote, Ribbon, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, FileCheck2, Globe2, HeartPulse, LayoutDashboard, MessageSquareQuote, Ribbon, Settings, ShieldCheck, Sparkles, Users, Handshake } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { canManageModerators, canManageSettings } from "@/lib/permissions";
 
@@ -17,6 +17,8 @@ export function AdminNavigation({ role }: { role: StaffRole }) {
     [HeartPulse, "/admin/mood-checkins", "Bien-être", true],
     [Sparkles, "/admin/themes", "Thèmes", true],
     [Ribbon, "/admin/campaigns", "Campagnes", canManageSettings(role)],
+    [Globe2, "/admin/odd", "ODD", canManageSettings(role)],
+    [Handshake, "/admin/partners", "Partenaires", canManageSettings(role)],
     [ShieldCheck, "/admin/moderators", "Modérateurs", canManageModerators(role)],
     [Settings, "/admin/settings", "Paramètres", canManageSettings(role)],
   ] as const;

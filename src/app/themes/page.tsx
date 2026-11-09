@@ -5,17 +5,27 @@ import { formatDate, formatNumber } from "@/lib/dashboard";
 
 const formatDayMonth = (value: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(value);
 
-export default async function ThemesPage() {
+export default async function ThemesPage({ searchParams }: { searchParams: Promise<{ odd?: string }> }) {
+  const { odd: oddParam } = await searchParams;
   const now = new Date();
-  const themes = await db.weeklyTheme.findMany({
-    include: { articles: { where: { status: "APPROVED", deletedAt: null }, select: { voteCount: true } } },
-    orderBy: { startsAt: "desc" },
-  });
-  const current = themes.find((theme) => theme.startsAt <= now && theme.endsAt >= now);
-  const upcoming = themes.filter((theme) => theme.startsAt > now);
-  const past = themes.filter((theme) => theme.endsAt < now);
+  const [allOdds, themes] = await Promise.all([
+    db.odd.findMany({ where: { isActive: true }, orderBy: { number: "asc" } }),
+    db.weeklyTheme.findMany({
+      include: { articles: { where: { status: "APPROVED", deletedAt: null }, select: { voteCount: true } }, odds: { select: { odd: { select: { number: true } } } } },
+      orderBy: { startsAt: "desc" },
+    }),
+  ]);
+  const activeOddNumber = oddParam ? Number(oddParam) : null;
+  const filtered = activeOddNumber ? themes.filter((theme) => theme.odds.some((link) => link.odd.number === activeOddNumber)) : themes;
+  const current = filtered.find((theme) => theme.startsAt <= now && theme.endsAt >= now);
+  const upcoming = filtered.filter((theme) => theme.startsAt > now);
+  const past = filtered.filter((theme) => theme.endsAt < now);
 
   return <><section className="page-hero container"><span className="eyebrow">Un sujet, mille <em className="accent">regards</em></span><h1>Les thèmes</h1><p>Chaque semaine, une question nous rassemble et ouvre un espace de parole sans jugement.</p></section><section className="container section" style={{ paddingTop: 0 }}>
+    <div className="filters" role="group" aria-label="Filtrer par ODD">
+      <Link className={`filter ${!activeOddNumber ? "active" : ""}`} href="/themes">Tous les ODD</Link>
+      {allOdds.map((odd) => <Link key={odd.id} className={`filter ${activeOddNumber === odd.number ? "active" : ""}`} href={`/themes?odd=${odd.number}`}>ODD {odd.number}</Link>)}
+    </div>
     {current ? <div className="weekly-theme">
       <span className="weekly-theme-label">Thème de la semaine</span>
       <h2>{current.title}</h2>

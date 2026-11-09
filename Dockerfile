@@ -28,10 +28,12 @@ COPY . .
 RUN pnpm build
 
 # One-shot image for schema sync and seed scripts (needs the prisma CLI and tsx).
+# Includes src/ because bootstrap.ts imports reference data (e.g. ODD_SEED) from there.
 FROM base AS migrator
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json tsconfig.json ./
 COPY prisma ./prisma
+COPY src ./src
 CMD ["pnpm", "db:init"]
 
 FROM node:24-alpine AS runner

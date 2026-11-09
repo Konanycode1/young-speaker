@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/article-card";
+import { OddBadgeList } from "@/components/odd-badge";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/dashboard";
 import { avatarColor, initials } from "@/lib/utils";
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ThemeDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const theme = await db.weeklyTheme.findUnique({ where: { slug } });
+  const theme = await db.weeklyTheme.findUnique({ where: { slug }, include: { odds: { include: { odd: true }, orderBy: { principal: "desc" } } } });
   if (!theme) notFound();
 
   const now = new Date();
@@ -51,6 +52,7 @@ export default async function ThemeDetailPage({ params }: { params: Promise<{ sl
       <span className="eyebrow">{status === "current" ? "En ce moment" : status === "upcoming" ? `À partir du ${formatDate(theme.startsAt)}` : formatDate(theme.startsAt)}</span>
       <h1>{theme.title}</h1>
       <p>{theme.description}</p>
+      <OddBadgeList odds={theme.odds.map((link) => ({ number: link.odd.number, nameSimple: link.odd.nameSimple, color: link.odd.color, icon: link.odd.icon }))} />
       {status !== "past" && <Link className="button violet" href="/dashboard/new-article">Partager ma voix <ArrowRight size={17} /></Link>}
     </section>
     <section className="container section" style={{ paddingTop: 0 }}>

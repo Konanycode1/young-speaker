@@ -10,5 +10,12 @@ export async function requireSpeaker() {
   return user;
 }
 
+export async function requirePartner() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/partner");
+  if (user.role !== "PARTNER") redirect("/");
+  return user;
+}
+
 export const formatNumber = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
 export const formatDate = (value: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(value);

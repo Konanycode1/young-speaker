@@ -5,6 +5,10 @@ const BRAND = { ink: "#122f2c", muted: "#5c6f6a", mint: "#d8f5e6", green: "#1e70
 
 type EmailContent = { subject: string; html: string; text: string };
 
+function escapeHtml(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 function button(label: string, url: string, color: string = BRAND.violet) {
   return `<a href="${url}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 24px;border-radius:999px;margin-top:8px">${label}</a>`;
 }
@@ -147,4 +151,27 @@ export function weeklyEngagementReminderEmail({ displayName, reminderNumber, day
     : both ? `Le thème « ${themeTitle} » et le challenge t'attendent` : missingChallenge ? `Le challenge « ${challengeTitle} » t'attend` : `Le thème « ${themeTitle} » t'attend`;
   const text = `${preheader}${missingTheme ? ` Thème : ${themeTitle} — ${themeUrl}` : ""}${missingChallenge && challengeTitle && challengeUrl ? ` | Challenge : ${challengeTitle} — ${challengeUrl}` : ""}`;
   return { subject, html, text };
+}
+
+// 6. Un partenaire (écoutant, affaire, ONG) ou un membre du staff contacte un
+// utilisateur directement depuis son tableau de bord.
+export function partnerContactEmail({ recipientName, senderName, subject, message }: { recipientName: string; senderName: string; subject: string; message: string }): EmailContent {
+  const safeMessage = escapeHtml(message).replace(/\n/g, "<br>");
+  const title = "Un message pour toi";
+  const bodyHtml = `<p>Bonjour ${recipientName},</p>
+    <p><b>${escapeHtml(senderName)}</b> t’a laissé un message sur Young Speaker :</p>
+    <blockquote style="margin:16px 0;padding:14px 16px;background:${BRAND.mint};border-radius:12px;color:${BRAND.ink}">${safeMessage}</blockquote>
+    <p style="color:${BRAND.muted};font-size:13px">Tu peux répondre directement à cet email si tu le souhaites.</p>`;
+  const html = layout({ preheader: `${senderName} t’a laissé un message`, title, bodyHtml });
+  return { subject: `${subject} — Young Speaker`, html, text: `${senderName} t’a laissé un message sur Young Speaker : ${message}` };
+}
+
+// 7. Confirmation d'adresse email, envoyée à l'inscription et à chaque
+// changement d'email (pour repérer les adresses mal saisies).
+export function verifyEmailEmail({ displayName, verifyUrl }: { displayName: string; verifyUrl: string }): EmailContent {
+  const title = "Confirme ton adresse email";
+  const bodyHtml = `<p>Bonjour ${escapeHtml(displayName)},</p>
+    <p>Clique sur le bouton ci-dessous pour confirmer que cette adresse email est bien la tienne. Le lien est valable 48 heures.</p>`;
+  const html = layout({ preheader: "Confirme ton adresse email", title, bodyHtml, ctaLabel: "Confirmer mon email", ctaUrl: verifyUrl, ctaColor: BRAND.green });
+  return { subject: "Confirme ton adresse email — Young Speaker", html, text: `Confirme ton adresse email : ${verifyUrl}` };
 }

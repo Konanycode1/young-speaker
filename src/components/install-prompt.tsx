@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Share, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type BeforeInstallPromptEvent = Event & {
@@ -12,8 +13,11 @@ const DISMISS_KEY = "install-prompt-dismissed-at";
 const DISMISS_DAYS = 14;
 
 export function InstallPrompt() {
+  const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [platform, setPlatform] = useState<"ios" | "chrome" | null>(null);
+  // Sur /dashboard, la barre d'onglets mobile occupe déjà le bas de l'écran.
+  const clearsTabBar = pathname.startsWith("/dashboard");
 
   useEffect(() => {
     try {
@@ -58,7 +62,7 @@ export function InstallPrompt() {
 
   if (!platform) return null;
 
-  return <div className="install-banner" role="dialog" aria-label="Installer Young Speaker">
+  return <div className={`install-banner ${clearsTabBar ? "clears-tab-bar" : ""}`} role="dialog" aria-label="Installer Young Speaker">
     {platform === "ios"
       ? <p><Share size={16} /><span>Installe Young Speaker : appuie sur <b>Partager</b> puis <b>« Sur l’écran d’accueil »</b>.</span></p>
       : <p><Download size={16} /><span>Installe Young Speaker sur ton appareil pour un accès plus rapide.</span></p>}

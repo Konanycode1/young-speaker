@@ -16,7 +16,7 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendEmail({ to, subject, html, text }: { to: string; subject: string; html: string; text: string }) {
+export async function sendEmail({ to, subject, html, text, replyTo }: { to: string; subject: string; html: string; text: string; replyTo?: string }) {
   const client = getTransporter();
   if (!client) {
     console.warn(`[mailer] SMTP non configuré : email « ${subject} » à ${to} non envoyé.`);
@@ -30,6 +30,7 @@ export async function sendEmail({ to, subject, html, text }: { to: string; subje
       subject,
       html,
       text,
+      ...(replyTo ? { replyTo } : {}),
       // Un en-tête List-Unsubscribe (même en mailto:) est un signal de confiance
       // pour les filtres antispam, en plus d'être exigé par Gmail pour les gros envois.
       headers: { "List-Unsubscribe": `<mailto:${CONTACT_EMAIL}?subject=Se%20d%C3%A9sabonner>` },

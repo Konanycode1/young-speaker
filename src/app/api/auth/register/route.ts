@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { sendVerificationEmail } from "@/lib/email-verification";
 import { welcomeEmail } from "@/lib/email-templates";
 import { sendEmail } from "@/lib/mailer";
 import { LANGUAGE_ERROR, violatesLanguageRules } from "@/lib/moderation";
@@ -12,6 +13,7 @@ const schema = z.object({
   email: z.email().max(254),
   password: z.string().min(8).max(72),
   displayName: z.string().trim().min(2).max(60),
+  phone: z.string().trim().max(30).optional(),
   accountType: z.enum(["COMMENTER", "SPEAKER"]),
 });
 
@@ -42,7 +44,7 @@ async function uniqueUsername(displayName: string) {
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Vérifie les informations saisies." }, { status: 400 });
-  const { email, password, displayName, accountType } = parsed.data;
+  const { email, password, displayName, phone, accountType } = parsed.data;
   if (violatesLanguageRules(displayName)) return NextResponse.json({ error: LANGUAGE_ERROR }, { status: 422 });
   try {
     const username = await uniqueUsername(displayName);
@@ -51,13 +53,14 @@ export async function POST(request: NextRequest) {
         email: email.toLowerCase(),
         passwordHash: await bcrypt.hash(password, 12),
         role: accountType === "SPEAKER" ? "YOUNG_SPEAKER" : "VISITOR",
-        profile: { create: { username, displayName, interests: [] } },
+        profile: { create: { username, displayName, phone: phone || null, interests: [] } },
       },
     });
     await createSession(user.id);
     const isSpeaker = user.role === "YOUNG_SPEAKER";
     const welcome = welcomeEmail({ displayName, isSpeaker });
     void sendEmail({ to: user.email, subject: welcome.subject, html: welcome.html, text: welcome.text });
+    void sendVerificationEmail({ userId: user.id, email: user.email, displayName });
     return NextResponse.json({ data: { role: user.role } }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

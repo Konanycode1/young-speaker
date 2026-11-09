@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { ODD_SEED, oddNameShort } from "../src/lib/odd";
 
 const db = new PrismaClient();
 const categories = ["Santé mentale", "Relations", "Éducation", "Société", "Développement personnel", "Autres"];
@@ -25,6 +26,7 @@ async function main() {
   const endsAt = new Date(); endsAt.setDate(endsAt.getDate() + 5);
   await db.weeklyTheme.upsert({ where: { slug: "parler-sante-mentale" }, update: {}, create: { title: "Pourquoi est-il si difficile de parler de sa santé mentale ?", slug: "parler-sante-mentale", description: "Partage ton expérience, ton regard ou les solutions qui pourraient nous aider à mieux nous écouter.", startsAt, endsAt } });
   for (const [title, slug, description, difficulty] of challenges) await db.challenge.upsert({ where: { slug }, update: { title, description, difficulty }, create: { title, slug, description, difficulty, objective: "Passer à l’action avec bienveillance.", instructions: "Relève le défi à ton rythme puis marque-le comme terminé.", points: 50, startsAt, endsAt, status: "ACTIVE" } });
+  for (const odd of ODD_SEED) await db.odd.upsert({ where: { number: odd.number }, update: { nameSimple: odd.nameSimple, color: odd.color, icon: odd.icon, description: odd.description }, create: { number: odd.number, nameShort: oddNameShort(odd.number), nameSimple: odd.nameSimple, color: odd.color, icon: odd.icon, description: odd.description } });
 }
 
 main().finally(() => db.$disconnect());

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { Prisma, Role } from "@prisma/client";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ContactUserButton } from "@/components/contact-user-button";
+import { EditEmailButton } from "@/components/edit-email-button";
 import { UserBlockButton } from "@/components/user-block-button";
 import { getCurrentUser } from "@/lib/auth";
 import { formatDate, formatNumber } from "@/lib/dashboard";
@@ -58,12 +60,12 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
       {users.length ? <table className="simple-table"><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Inscrit le</th><th>Contenus</th><th>Statut</th><th>Action</th></tr></thead><tbody>{users.map((user) => {
         const name = user.profile?.displayName ?? user.email;
         return <tr key={user.id}>
-          <td className="cell-title"><b>{name}</b><small className="user-meta">{user.profile ? `@${user.profile.username} · ` : ""}{user.email}</small>{user.blockedAt && <small className="rejection">Bloqué le {formatDate(user.blockedAt)}{user.blockedReason ? ` : ${user.blockedReason}` : ""}</small>}</td>
+          <td className="cell-title"><b>{name}</b><small className="user-meta">{user.profile ? `@${user.profile.username} · ` : ""}{user.email}{!user.emailVerifiedAt && <span className="author-badge" style={{ background: "#fff2c9", color: "#796116" }}>Email non confirmé</span>}</small>{user.blockedAt && <small className="rejection">Bloqué le {formatDate(user.blockedAt)}{user.blockedReason ? ` : ${user.blockedReason}` : ""}</small>}</td>
           <td data-label="Rôle">{roleLabels[user.role]}</td>
           <td data-label="Inscrit le">{formatDate(user.createdAt)}</td>
           <td data-label="Contenus">{formatNumber(user._count.articles)} article{user._count.articles !== 1 ? "s" : ""} · {formatNumber(user._count.comments)} commentaire{user._count.comments !== 1 ? "s" : ""}</td>
           <td data-label="Statut"><span className={user.blockedAt ? "status status-blocked" : "status"}>{user.blockedAt ? "Bloqué" : "Actif"}</span></td>
-          <td className="cell-action article-row-actions"><Link className="button small outline" href={`/admin/users/${user.id}/mood`}>Bien-être</Link>{user.id === actor.id ? <small className="share-note">Ton compte</small> : canBlock(actor.role, user.role) ? <UserBlockButton userId={user.id} name={name} blocked={Boolean(user.blockedAt)} /> : <small className="share-note">Non modifiable</small>}</td>
+          <td className="cell-action article-row-actions"><Link className="button small outline" href={`/admin/users/${user.id}/mood`}>Bien-être</Link><EditEmailButton userId={user.id} currentEmail={user.email} />{user.id !== actor.id && <ContactUserButton userId={user.id} userName={name} />}{user.id === actor.id ? <small className="share-note">Ton compte</small> : canBlock(actor.role, user.role) ? <UserBlockButton userId={user.id} name={name} blocked={Boolean(user.blockedAt)} /> : <small className="share-note">Non modifiable</small>}</td>
         </tr>;
       })}</tbody></table> : <div className="empty-note">Aucun utilisateur ne correspond à cette recherche.</div>}
     </div>
