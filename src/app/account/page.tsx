@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, MessageCircle, ThumbsUp } from "lucide-react";
 import { redirect } from "next/navigation";
+import { AmbassadorPanel } from "@/components/ambassador-panel";
 import { BecomeSpeakerButton } from "@/components/become-speaker-button";
 import { ProfileForm } from "@/components/profile-form";
 import { SettingsForm } from "@/components/settings-form";
+import { getAmbassadorInfo } from "@/lib/ambassador";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatNumber } from "@/lib/dashboard";
@@ -15,7 +17,7 @@ export default async function AccountPage() {
   if (user.role === "YOUNG_SPEAKER") redirect("/dashboard");
   if (user.role === "PARTNER") redirect("/partner");
 
-  const [commentCount, voteCount, comments] = await Promise.all([
+  const [commentCount, voteCount, comments, ambassador] = await Promise.all([
     db.comment.count({ where: { authorId: user.id, deletedAt: null } }),
     db.vote.count({ where: { userId: user.id } }),
     db.comment.findMany({
@@ -24,6 +26,7 @@ export default async function AccountPage() {
       orderBy: { createdAt: "desc" },
       take: 5,
     }),
+    getAmbassadorInfo(user.id),
   ]);
 
   return <section className="container section account-space">
@@ -34,6 +37,8 @@ export default async function AccountPage() {
 
     {!user.profile?.phone && <div className="profile-nudge"><span>Tu n’as pas encore ajouté de numéro de téléphone à ton profil.</span><Link className="text-link" href="#profil">Ajouter maintenant</Link></div>}
     {!user.emailVerifiedAt && <div className="profile-nudge"><span>Ton adresse email n’est pas encore confirmée.</span><Link className="text-link" href="#securite">Confirmer maintenant</Link></div>}
+
+    {ambassador && <AmbassadorPanel {...ambassador} />}
 
     <div className="stat-grid account-stats">
       <div className="stat-card"><MessageCircle size={19} /><small>Mes commentaires</small><b>{formatNumber(commentCount)}</b></div>

@@ -97,6 +97,9 @@ model User {
   receivedPartnerMessages PartnerMessage[] @relation("PartnerMessageRecipient")
   emailVerificationTokens EmailVerificationToken[]
   surveyAnswers SurveyAnswer[]
+  ambassador     Ambassador?              @relation("AmbassadorAccount")
+  ambassadorsGranted Ambassador[]         @relation("AmbassadorGrantedBy")
+  referredVia    Referral?                @relation("ReferredUser")
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   deletedAt      DateTime?
@@ -105,6 +108,38 @@ model User {
   blockedById    String?
 
   @@index([role])
+}
+
+// Statut ambassadeur·rice VoiceUp : un attribut optionnel posé sur un compte
+// existant (visiteur ou Young Speaker) par un admin, jamais un rôle à part —
+// l'utilisateur garde toutes ses capacités habituelles. Le code est généré
+// automatiquement à l'attribution (voir src/lib/ambassador.ts).
+model Ambassador {
+  id          String     @id @default(cuid())
+  userId      String     @unique
+  code        String     @unique
+  grantedById String?
+  user        User       @relation("AmbassadorAccount", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy   User?      @relation("AmbassadorGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  referrals   Referral[]
+  createdAt   DateTime   @default(now())
+
+  @@index([code])
+}
+
+// Un parrainage par nouveau compte : créé à l'inscription quand un code
+// ambassadeur valide est fourni (saisi ou capturé via ?ref= — voir
+// middleware.ts). @@unique sur referredUserId : un compte n'a qu'un seul
+// parrain, jamais recompté.
+model Referral {
+  id             String     @id @default(cuid())
+  ambassadorId   String
+  referredUserId String     @unique
+  ambassador     Ambassador @relation(fields: [ambassadorId], references: [id], onDelete: Cascade)
+  referredUser   User       @relation("ReferredUser", fields: [referredUserId], references: [id], onDelete: Cascade)
+  createdAt      DateTime   @default(now())
+
+  @@index([ambassadorId])
 }
 
 model Session {
