@@ -19,6 +19,6 @@ export async function getAmbassadorInfo(userId: string) {
   return {
     code: ambassador.code,
     referralCount: ambassador._count.referrals,
-    shareUrl: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://youngspeaker.org"}/?ref=${ambassador.code}`,
+    shareUrl: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://youngspeaker.org"}/register?ref=${ambassador.code}`,
   };
 }
