@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUp, Medal, Ribbon } from "lucide-react";
+import { ShareButton } from "@/components/share-button";
 import { ExplorerCard } from "@/components/article-explorer";
 import { Avatar } from "@/components/avatar";
 import { SpeakerPodium } from "@/components/speaker-podium";
@@ -15,7 +16,7 @@ export default async function Home() {
   const now = new Date();
   const weekStart = new Date(now);
   weekStart.setDate(weekStart.getDate() - 7);
-  const [databaseArticles, speakers, currentTheme, currentChallenge, topWeeklyVotes, activeCampaign, oddMonthlyChallenge] = await Promise.all([
+  const [databaseArticles, speakers, currentTheme, currentChallenge, topWeeklyVotes, activeCampaign, oddMonthlyChallenge, activeSurveys] = await Promise.all([
     db.article.findMany({
       where: { status: "APPROVED", deletedAt: null },
       include: { category: true, campaign: true, author: { include: { profile: true } } },
@@ -44,6 +45,12 @@ export default async function Home() {
     db.challenge.findFirst({
       where: { isOddMonthlyChallenge: true, startsAt: { lte: now }, endsAt: { gte: now } },
       include: { odds: { where: { principal: true }, include: { odd: true }, take: 1 }, _count: { select: { participations: true } } },
+    }),
+    db.survey.findMany({
+      where: { status: "ACTIVE", startsAt: { lte: now }, endsAt: { gte: now } },
+      include: { odd: true, _count: { select: { questions: true } } },
+      orderBy: { endsAt: "asc" },
+      take: 3,
     }),
   ]);
   const oddMonthlyOdd = oddMonthlyChallenge?.odds[0]?.odd;
@@ -119,6 +126,8 @@ export default async function Home() {
 
     <section className={`section ${specialTheme ? "" : "section-soft"}`} style={specialTheme ? { paddingTop: 0 } : undefined}><div className="container">{currentTheme ? <div className="theme-card"><div><span className="eyebrow">Thème de la semaine</span><h2>{currentTheme.title}</h2><p>{currentTheme.description}</p><div className="theme-stats"><span><b>{currentTheme.articles.length}</b><small>participation{currentTheme.articles.length !== 1 ? "s" : ""}</small></span><span><b>{formatNumber(themeVotes)}</b><small>votes</small></span><span><b>{formatDay(currentTheme.endsAt)}</b><small>date de fin</small></span></div></div><div className="theme-cta"><Link className="button light" href="/dashboard/new-article">Participer au thème <ArrowRight size={17}/></Link><small>Tu peux écrire sous pseudonyme</small></div></div> : <div className="empty-note">Le prochain thème de la semaine arrive bientôt.</div>}</div></section>
 
+
+    {activeSurveys.length > 0 && <section className="section" style={{ paddingBottom: 0 }}><div className="container"><div className="section-head"><div><span className="eyebrow">Baromètre jeunesse</span><h2>Donne ton avis</h2></div></div><div className="article-grid">{activeSurveys.map((survey) => <div className="speaker-card theme-preview" key={survey.id} style={{ borderTop: `4px solid ${survey.odd.color}` }}><span className="eyebrow" style={{ color: survey.odd.color }}>ODD {survey.odd.number} · {survey.odd.nameSimple}</span><h3>{survey.title}</h3><p>{survey._count.questions} question{survey._count.questions !== 1 ? "s" : ""} · jusqu’au {formatDay(survey.endsAt)}</p><div className="article-row-actions"><Link className="button small violet" href={`/sondages/${survey.id}`}>Je participe <ArrowRight size={15}/></Link><ShareButton path={`/sondages/${survey.id}`} title={survey.title} /></div></div>)}</div></div></section>}
 
     <section className="section"><div className="container"><div className="section-head"><div><span className="eyebrow">À lire maintenant</span><h2>Des voix qui résonnent</h2></div><Link className="arrow-link" href="/articles">Voir tous les articles <ArrowRight size={17}/></Link></div>{articles.length ? <div className="explorer-grid">{articles.map((article) => <ExplorerCard key={article.slug} article={article} />)}</div> : <div className="empty-note">Aucun article publié pour le moment. Les premières voix arrivent bientôt.</div>}</div></section>
 

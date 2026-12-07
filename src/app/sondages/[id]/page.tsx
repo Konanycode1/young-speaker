@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { ShareButton } from "@/components/share-button";
 import { SurveyResponseForm } from "@/components/survey-response-form";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -41,6 +42,7 @@ export default async function SurveyPage({ params }: { params: Promise<{ id: str
     <section className="page-hero container odd-hero" style={{ "--odd-color": survey.odd.color } as React.CSSProperties}>
       <span className="eyebrow">Baromètre jeunesse · ODD {survey.odd.number}</span>
       <h1>{survey.title}</h1>
+      <div style={{ marginTop: "1rem" }}><ShareButton path={`/sondages/${survey.id}`} title={survey.title} label="Partager le sondage" /></div>
       {!isOpen && <p>Ce sondage est terminé ou n’est pas encore ouvert. {survey.status === "ACTIVE" && `Ouvert jusqu’au ${formatDate(survey.endsAt)}.`}</p>}
     </section>
     <section className="container section" style={{ paddingTop: 0, maxWidth: 700, margin: "0 auto" }}>

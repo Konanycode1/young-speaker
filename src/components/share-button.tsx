@@ -3,11 +3,11 @@
 import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 
-export function ShareButton({ slug, title }: { slug: string; title: string }) {
+export function ShareButton({ slug, path, title, label = "Partager" }: { slug?: string; path?: string; title: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const articleUrl = () => `${window.location.origin}/articles/${slug}`;
+  const articleUrl = () => `${window.location.origin}${path ?? `/articles/${slug}`}`;
 
   async function share() {
     // Feuille de partage native sur mobile/tablette ; menu de liens sur ordinateur.
@@ -27,7 +27,7 @@ export function ShareButton({ slug, title }: { slug: string; title: string }) {
     try {
       await navigator.clipboard.writeText(url);
     } catch {
-      window.prompt("Copie le lien de ton article :", url);
+      window.prompt("Copie ce lien :", url);
       return;
     }
     setCopied(true);
@@ -37,7 +37,7 @@ export function ShareButton({ slug, title }: { slug: string; title: string }) {
   const targets = open ? shareTargets(articleUrl(), title) : [];
 
   return <div className="share">
-    <button type="button" className="button small" onClick={share} aria-expanded={open}><Share2 size={14} />Partager</button>
+    <button type="button" className="button small" onClick={share} aria-expanded={open}><Share2 size={14} />{label}</button>
     {open && <div className="share-options">
       {targets.map(([label, href]) => <a key={label} className="share-chip" href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
       <button type="button" className="share-chip" onClick={copy}>{copied ? <><Check size={13} />Lien copié</> : "Copier le lien"}</button>

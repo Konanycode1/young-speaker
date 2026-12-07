@@ -15,7 +15,7 @@ const schema = z.object({
   title: z.string().trim().min(5).max(200),
   startsAt: z.coerce.date(),
   endsAt: z.coerce.date(),
-  questions: z.array(questionSchema).min(1).max(3),
+  questions: z.array(questionSchema).min(1).max(5),
 }).refine((data) => data.endsAt > data.startsAt, { message: "La date de fin doit être après la date de début." });
 
 export async function POST(request: NextRequest) {

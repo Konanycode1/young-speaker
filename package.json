@@ -14,7 +14,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "db:init": "prisma db push --skip-generate && tsx prisma/bootstrap.ts",
     "admin:create": "tsx prisma/create-admin.ts",
-    "superadmin:seed": "tsx prisma/seed-super-admin.ts"
+    "superadmin:seed": "tsx prisma/seed-super-admin.ts",
+    "survey:seed": "tsx prisma/seed-survey.ts"
   },
   "dependencies": {
     "@prisma/client": "6.12.0",
