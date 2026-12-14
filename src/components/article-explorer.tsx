@@ -1,16 +1,13 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Eye, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { Pagination } from "@/components/pagination";
 import type { Article } from "@/lib/data";
 
 export type ExplorerArticle = Article & { campaign: string | null; comments: number };
 
-const FILTERS = ["Tous", "Société", "Santé mentale", "Famille", "Jeunesse", "Éducation", "Développement personnel", "Bien-être psychologique", "Autres"];
-const FADE_OUT_MS = 200;
-const STAGGER_MS = 120;
+const STAGGER_MS = 60;
+const MAX_STAGGERED = 8;
 
 export function ExplorerCard({ article }: { article: ExplorerArticle }) {
   return <Link href={`/articles/${article.slug}`} className="explorer-card">
@@ -21,39 +18,30 @@ export function ExplorerCard({ article }: { article: ExplorerArticle }) {
   </Link>;
 }
 
-export function ArticleExplorer({ articles, initialFilter }: { articles: ExplorerArticle[]; initialFilter: string }) {
-  const [filter, setFilter] = useState(initialFilter);
-  const [shownFilter, setShownFilter] = useState(initialFilter);
-  const [leaving, setLeaving] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+type Category = { name: string; count: number };
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+const pageHref = (category: string | undefined, page: number) => {
+  const params = new URLSearchParams();
+  if (category) params.set("category", category);
+  if (page > 1) params.set("page", String(page));
+  return `/articles${params.size ? `?${params}` : ""}#articles`;
+};
 
-  function choose(next: string) {
-    if (next === filter) return;
-    setFilter(next);
-    setLeaving(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setShownFilter(next);
-      setLeaving(false);
-    }, FADE_OUT_MS);
-  }
-
-  const visible = shownFilter === "Tous" ? articles : articles.filter((article) => article.category === shownFilter);
-
-  return <>
-    <div className="filters" role="group" aria-label="Filtrer par catégorie">
-      {FILTERS.map((item) => <button key={item} type="button" aria-pressed={filter === item} className={`filter ${filter === item ? "active" : ""}`} onClick={() => choose(item)}>{item}</button>)}
-    </div>
-    <div className={`explorer-grid ${leaving ? "is-leaving" : ""}`} key={shownFilter}>
-      {visible.map((article, index) => <div className="explorer-item" style={{ animationDelay: `${index * STAGGER_MS}ms` }} key={article.slug}>
+export function ArticleExplorer({ articles, categories, category, page, pages, total }: { articles: ExplorerArticle[]; categories: Category[]; category?: string; page: number; pages: number; total: number }) {
+  const allCount = categories.reduce((sum, { count }) => sum + count, 0);
+  const filters = [{ label: "Tous", value: undefined, count: allCount }, ...categories.map(({ name, count }) => ({ label: name, value: name, count }))];
+  return <div id="articles" className="explorer">
+    <nav className="filters" aria-label="Filtrer par catégorie">
+      {filters.map(({ label, value, count }) => <Link key={label} scroll={false} href={pageHref(value, 1)} aria-current={category === value ? "true" : undefined} className={`filter ${category === value ? "active" : ""}`}>{label} <small>{count}</small></Link>)}
+    </nav>
+    <div className="explorer-grid" key={`${category}/${page}`}>
+      {articles.map((article, index) => <div className="explorer-item" style={{ animationDelay: `${Math.min(index, MAX_STAGGERED) * STAGGER_MS}ms` }} key={article.slug}>
         <ExplorerCard article={article} />
       </div>)}
-      <Link href="/dashboard/new-article" className="explorer-add" style={{ animationDelay: `${visible.length * STAGGER_MS}ms` }}>
+      <Link href="/dashboard/new-article" className="explorer-add">
         <b>Ton article ici ?</b>
       </Link>
     </div>
-    {!visible.length && <p className="helper-text explorer-empty">Aucun article publié dans cette catégorie pour le moment.</p>}
-  </>;
+    <Pagination page={page} pages={pages} total={total} href={(target) => pageHref(category, target)} />
+  </div>;
 }

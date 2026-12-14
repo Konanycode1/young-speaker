@@ -113,6 +113,7 @@ model User {
   sessions       Session[]
   moodCheckIns   MoodCheckIn[]
   experienceReactions ExperienceReaction[]
+  performanceRatings PerformanceRating[]
   engagementReminders EngagementReminderLog[]
   sentPartnerMessages PartnerMessage[] @relation("PartnerMessageSender")
   receivedPartnerMessages PartnerMessage[] @relation("PartnerMessageRecipient")
@@ -369,11 +370,30 @@ model ChallengeParticipation {
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   challenge   Challenge           @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   reactions   ExperienceReaction[]
+  ratings     PerformanceRating[]
   comments    Comment[]
 
   @@unique([userId, challengeId])
   @@index([challengeId, status])
   @@index([featuredAt])
+}
+
+// Notes du jury (l'équipe) sur une prestation, de 1 à 5 par critère. Une ligne
+// par juré : le classement mensuel utilise leur moyenne (src/lib/ranking.ts).
+model PerformanceRating {
+  id              String                 @id @default(cuid())
+  participationId String
+  jurorId         String
+  relevance       Int
+  creativity      Int
+  eloquence       Int
+  persuasion      Int
+  participation   ChallengeParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  juror           User                   @relation(fields: [jurorId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@unique([participationId, jurorId])
 }
 
 // Réaction de soutien sur un témoignage public. Volontairement un seul type

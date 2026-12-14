@@ -1,42 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleExplorer } from "@/components/article-explorer";
+import { articleCardInclude, publishedArticle, toExplorerArticle } from "@/lib/articles";
 import { db } from "@/lib/db";
-import { avatarColor, initials } from "@/lib/utils";
+import { paginate } from "@/lib/pagination";
 
 export const metadata: Metadata = { title: "Les articles", description: "Explore les articles, témoignages et opinions de la communauté Young Speaker." };
 
-const FILTERS = ["Société", "Santé mentale", "Famille", "Jeunesse", "Éducation", "Développement personnel", "Bien-être psychologique", "Autres"];
+// Avec la case « Ton article ici ? », une page remplit 8 rangées de 3.
+const PAGE_SIZE = 23;
 
-export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const { category } = await searchParams;
-  const databaseArticles = await db.article.findMany({
-    where: { status: "APPROVED", deletedAt: null },
-    include: { category: true, campaign: true, author: { include: { profile: true } } },
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-    take: 30,
-  });
-  const articles = databaseArticles.map((article) => {
-    const author = article.author.profile?.displayName ?? "Young Speaker";
-    return {
-      slug: article.slug,
-      title: article.title,
-      excerpt: article.excerpt,
-      category: article.category.name,
-      campaign: article.campaign?.name ?? null,
-      author,
-      initials: initials(author),
-      color: avatarColor(article.author.profile?.username ?? article.authorId),
-      votes: article.voteCount,
-      views: article.views,
-      comments: article.commentCount,
-      readTime: Math.max(2, Math.ceil(article.content.split(/\s+/).length / 220)),
-      date: new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(article.publishedAt ?? article.createdAt),
-      sensitive: article.sensitiveWarning ?? undefined,
-      content: article.content.split(/\n\n+/),
-    };
-  });
-  const initialFilter = category && FILTERS.includes(category) ? category : "Tous";
+export default async function ArticlesPage({ searchParams }: { searchParams: Promise<{ category?: string; page?: string }> }) {
+  const { category: categoryParam, page: pageParam } = await searchParams;
+  const databaseCategories = await db.category.findMany({ where: { articles: { some: publishedArticle } }, select: { name: true, _count: { select: { articles: { where: publishedArticle } } } } });
+  // Les catégories les plus fournies d'abord, « Autres » toujours à la fin.
+  const categories = databaseCategories.map(({ name, _count }) => ({ name, count: _count.articles }))
+    .sort((first, second) => Number(first.name === "Autres") - Number(second.name === "Autres") || second.count - first.count || first.name.localeCompare(second.name, "fr"));
+  const category = categories.find(({ name }) => name === categoryParam)?.name;
+  const total = categories.reduce((sum, { name, count }) => sum + (!category || name === category ? count : 0), 0);
+  const { page, pages, skip, take } = paginate(pageParam, total, PAGE_SIZE);
 
-  return <><section className="page-hero container"><span className="eyebrow">Explorer</span><h1>Tous les articles</h1><p>Des expériences vraies, des idées fortes et des mots qui nous rapprochent. <Link className="text-link" href="/voix-des-jeunes">Voir les plus votés</Link></p></section><section className="container section" style={{ paddingTop: 0 }}><ArticleExplorer articles={articles} initialFilter={initialFilter} /></section></>;
+  const articles = (await db.article.findMany({
+    where: { ...publishedArticle, ...(category ? { category: { name: category } } : {}) },
+    include: articleCardInclude,
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take,
+  })).map(toExplorerArticle);
+
+  return <><section className="page-hero container"><span className="eyebrow">Explorer</span><h1>Tous les articles</h1><p>Des expériences vraies, des idées fortes et des mots qui nous rapprochent. <Link className="text-link" href="/voix-des-jeunes">Voir les plus votés</Link></p></section><section className="container section" style={{ paddingTop: 0 }}><ArticleExplorer articles={articles} categories={categories} category={category} page={page} pages={pages} total={total} /></section></>;
 }

@@ -74,10 +74,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   };
 
   if (resubmission) {
-    // Nouveau contenu : les réactions et commentaires portaient sur l'ancien.
+    // Nouveau contenu : les réactions, notes et commentaires portaient sur l'ancien.
     const [participation] = await db.$transaction([
       db.challengeParticipation.update({ where: { id: existing.id }, data: submission }),
       db.experienceReaction.deleteMany({ where: { participationId: existing.id } }),
+      db.performanceRating.deleteMany({ where: { participationId: existing.id } }),
       db.comment.updateMany({ where: { participationId: existing.id, deletedAt: null }, data: { deletedAt: now } }),
     ]);
     return NextResponse.json({ data: participation });

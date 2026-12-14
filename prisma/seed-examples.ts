@@ -82,6 +82,19 @@ const challenges: Example[] = [
   },
 ];
 
+// Réactions et notes d'un jury fictif, pour remplir le classement du mois.
+async function seedRatings() {
+  const juror = await db.user.upsert({ where: { email: "exemple-jury@demo.invalid" }, update: {}, create: { email: "exemple-jury@demo.invalid", passwordHash: "!", role: "MODERATOR", profile: { create: { username: "exemplejury", displayName: "Jury (exemple)", interests: [] } } } });
+  const performances = await db.challengeParticipation.findMany({ where: { experienceStatus: "APPROVED", user: { email: { endsWith: "@demo.invalid" } }, challenge: { slug: { startsWith: "exemple-" }, sensitive: false, format: { not: "FREE" } } }, include: { user: true }, orderBy: { id: "asc" } });
+  for (const [index, { id: participationId, userId }] of performances.entries()) {
+    const notes = { relevance: 5 - (index % 2), creativity: 3 + (index % 3), eloquence: 4, persuasion: 5 - (index % 3) };
+    await db.performanceRating.upsert({ where: { participationId_jurorId: { participationId, jurorId: juror.id } }, update: notes, create: { participationId, jurorId: juror.id, ...notes } });
+    const friend = performances.find((other) => other.userId !== userId);
+    if (friend && index % 2 === 0) await db.experienceReaction.upsert({ where: { participationId_userId: { participationId, userId: friend.userId } }, update: {}, create: { participationId, userId: friend.userId, type: "CONVINCING" } });
+  }
+  console.log("Classement /classement");
+}
+
 async function seedThemes() {
   const now = Date.now();
   const themeIds = new Map<string, string>();
@@ -147,6 +160,7 @@ async function main() {
     }
     console.log(`${endsIn < 0 ? "Terminé " : startsIn > 0 ? "À venir " : "En cours"}  /challenges/${slug}`);
   }
+  await seedRatings();
 }
 
 main().finally(() => db.$disconnect());

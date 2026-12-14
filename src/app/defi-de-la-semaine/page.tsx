@@ -19,7 +19,7 @@ export default async function WeeklyChallengePage() {
   const steps = challenge?.instructions.split(/\n+/).map((step) => step.trim()).filter(Boolean) ?? [];
 
   return <>
-    <section className="page-hero container"><span className="eyebrow">Chaque semaine, un nouveau défi</span><h1>Le défi de la semaine</h1><p>Une vidéo, un texte, un débat ou une solution : à toi de prendre la parole.</p></section>
+    <section className="page-hero container"><span className="eyebrow">Chaque semaine, un nouveau défi</span><h1>Le défi de la semaine</h1><p>Une vidéo, un texte, un débat ou une solution : à toi de prendre la parole. Les meilleures prestations entrent dans le <Link className="text-link" href="/classement">classement du mois</Link>.</p></section>
     <section className="container section" style={{ paddingTop: 0 }}>
       {challenge ? <article className="weekly-challenge">
         <ChallengeCover imageUrl={challenge.imageUrl} odd={challenge.odds[0]?.odd} />

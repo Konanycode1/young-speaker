@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FileCheck2, Globe2, Handshake, HeartPulse, LayoutDashboard, Megaphone, Menu, MessageSquareQuote, Ribbon, Settings, ShieldCheck, Sparkles, Users, X } from "lucide-react";
+import { FileCheck2, Globe2, Handshake, HeartPulse, LayoutDashboard, Megaphone, Menu, MessageSquareQuote, Ribbon, Settings, ShieldCheck, Sparkles, Trophy, Users, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { canManageModerators, canManageSettings, roleLabels } from "@/lib/permissions";
 
 type StaffRole = "MODERATOR" | "ADMIN" | "SUPER_ADMIN";
-type Pending = { articles: number; participations: number; moods: number };
+type Pending = { articles: number; participations: number; ratings: number; moods: number };
 
 export function AdminNavigation({ role, displayName, pending }: { role: StaffRole; displayName: string; pending: Pending }) {
   const pathname = usePathname();
@@ -23,6 +23,7 @@ export function AdminNavigation({ role, displayName, pending }: { role: StaffRol
     { title: "Modération", links: [
       { Icon: FileCheck2, href: "/admin/moderation", label: "Articles", visible: true, count: pending.articles, countLabel: "à relire" },
       { Icon: MessageSquareQuote, href: "/admin/challenges", label: "Challenges", visible: true, count: pending.participations, countLabel: "participations à examiner" },
+      { Icon: Trophy, href: "/admin/notation", label: "Notation", visible: true, count: pending.ratings, countLabel: "prestations à noter ce mois-ci" },
     ] },
     { title: "Communauté", links: [
       { Icon: Users, href: "/admin/users", label: "Utilisateurs", visible: true },

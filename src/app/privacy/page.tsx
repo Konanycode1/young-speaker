@@ -13,13 +13,13 @@ export default function PrivacyPage() {
     <ul>
       <li><strong>Ton compte :</strong> adresse email, pseudonyme, rôle sur la plateforme et mot de passe. Le mot de passe n’est jamais stocké en clair : seule une empreinte chiffrée est conservée.</li>
       <li><strong>Ton profil (facultatif) :</strong> nom affiché, biographie, tranche d’âge, ville, pays, centres d’intérêt et photo. Tu n’es pas obligé·e de les renseigner.</li>
-      <li><strong>Ce que tu fais sur la plateforme :</strong> articles, commentaires, votes, participations aux challenges, badges et notifications.</li>
+      <li><strong>Ce que tu fais sur la plateforme :</strong> articles, commentaires, votes, participations aux challenges, notes attribuées par l’équipe à tes prestations, badges et notifications.</li>
       <li><strong>Données techniques :</strong> un identifiant de connexion (voir « Cookies ») et, comme sur tout site, des journaux techniques temporaires du serveur (adresse IP, date, page demandée) utilisés pour la sécurité et le bon fonctionnement du service.</li>
     </ul>
     <p>Nous ne te demandons ni ton nom complet, ni ton adresse, ni ton numéro de téléphone.</p>
 
     <h2>3. Ce qui est visible par les autres</h2>
-    <p>Sont publics : ton pseudonyme, ton nom affiché, ta biographie et les articles et commentaires que tu publies. Ton email, ta tranche d’âge, ta ville, ton pays et tes centres d’intérêt ne sont pas affichés publiquement. Tu peux écrire sous pseudonyme : choisis-en un qui ne permet pas de t’identifier.</p>
+    <p>Sont publics : ton pseudonyme, ton nom affiché, ta biographie et les articles, prestations et commentaires que tu publies. Ton nom affiché peut aussi apparaître dans les classements du site. Ton email, ta tranche d’âge, ta ville, ton pays et tes centres d’intérêt ne sont pas affichés publiquement. Tu peux écrire sous pseudonyme : choisis-en un qui ne permet pas de t’identifier.</p>
 
     <h2>4. Pourquoi nous utilisons tes données</h2>
     <ul>
