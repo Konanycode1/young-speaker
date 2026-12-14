@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { listComments } from "@/lib/comments";
 import { db } from "@/lib/db";
 import { newCommentEmail } from "@/lib/email-templates";
 import { sendEmail } from "@/lib/mailer";
@@ -14,26 +15,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   const article = await db.article.findFirst({ where: { OR: [{ id }, { slug: id }], status: "APPROVED", deletedAt: null }, select: { id: true, slug: true, authorId: true } });
   if (!article) return NextResponse.json({ error: "Article introuvable." }, { status: 404 });
-  const comments = await db.comment.findMany({
-    where: { OR: [{ articleId: article.id }, { articleSlug: article.slug }], parentId: null, deletedAt: null, isHidden: false },
-    include: {
-      author: { include: { profile: true } },
-      replies: { where: { deletedAt: null, isHidden: false }, include: { author: { include: { profile: true } } }, orderBy: { createdAt: "asc" } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
-  return NextResponse.json({
-    data: comments.map((comment) => ({
-      id: comment.id,
-      content: comment.content,
-      createdAt: comment.createdAt,
-      author: comment.author.profile?.displayName ?? "Membre",
-      authorId: comment.authorId,
-      replies: comment.replies.map((reply) => ({ id: reply.id, content: reply.content, createdAt: reply.createdAt, author: reply.author.profile?.displayName ?? "Membre", authorId: reply.authorId })),
-    })),
-    articleAuthorId: article.authorId,
-  });
+  const data = await listComments({ OR: [{ articleId: article.id }, { articleSlug: article.slug }] });
+  return NextResponse.json({ data, contentAuthorId: article.authorId });
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

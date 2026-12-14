@@ -39,6 +39,7 @@ export default function PrivacyPage() {
       <li><strong>theme</strong> (stockage local du navigateur) : mémorise ton choix entre thème clair et sombre.</li>
     </ul>
     <p>Aucun cookie publicitaire ni outil de suivi. Les polices de caractères sont chargées depuis Google Fonts : ton navigateur contacte alors ce service, qui peut voir ton adresse IP.</p>
+    <p>Les vidéos des participants sont hébergées par YouTube ou Facebook. Rien n’est chargé depuis ces services tant que tu ne cliques pas sur « Afficher la vidéo » ; ensuite, ils peuvent déposer leurs propres cookies et appliquent leurs propres règles.</p>
 
     <h2>6. Avec qui nous partageons tes données</h2>
     <p>Seules les personnes chargées de l’administration et de la modération y accèdent, dans la limite de ce qui leur est nécessaire. Les données sont hébergées sur les serveurs utilisés pour faire fonctionner la plateforme. Nous ne les transmettons à des tiers que si la loi nous y oblige ou pour protéger la sécurité d’une personne.</p>

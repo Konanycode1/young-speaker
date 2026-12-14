@@ -14,6 +14,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const participation = await db.challengeParticipation.findFirst({ where: { id, experienceStatus: "APPROVED" } });
   if (!participation) return NextResponse.json({ error: "Témoignage introuvable ou pas publié." }, { status: 404 });
 
-  const updated = await db.challengeParticipation.update({ where: { id }, data: { experienceStatus: "PRIVATE" } });
+  const updated = await db.challengeParticipation.update({ where: { id }, data: { experienceStatus: "PRIVATE", featuredAt: null } });
   return NextResponse.json({ data: updated });
 }

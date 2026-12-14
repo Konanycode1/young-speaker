@@ -3,12 +3,18 @@ import { ArrowRight, ArrowUp, Medal, Ribbon } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
 import { ExplorerCard } from "@/components/article-explorer";
 import { Avatar } from "@/components/avatar";
+import { ChallengeCover } from "@/components/challenge-cover";
+import { PerformanceCard } from "@/components/performance-card";
+import { WeeklyChallengeBanner } from "@/components/weekly-challenge-banner";
 import { SpeakerPodium } from "@/components/speaker-podium";
 import { getActiveCampaign } from "@/lib/campaign";
+import { getCurrentUser } from "@/lib/auth";
+import { listFeaturedPerformances } from "@/lib/performances";
 import { getSpeakerStats } from "@/lib/speaker-stats";
 import { db } from "@/lib/db";
 import { formatNumber } from "@/lib/dashboard";
 import { avatarColor, initials } from "@/lib/utils";
+import { getWeeklyChallenge } from "@/lib/weekly-challenge";
 const formatDay = (value: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(value);
 const rankColors = ["#e0a600", "#9aa7ad", "#c07a42"];
 
@@ -16,7 +22,7 @@ export default async function Home() {
   const now = new Date();
   const weekStart = new Date(now);
   weekStart.setDate(weekStart.getDate() - 7);
-  const [databaseArticles, speakers, currentTheme, currentChallenge, topWeeklyVotes, activeCampaign, oddMonthlyChallenge, activeSurveys] = await Promise.all([
+  const [databaseArticles, speakers, currentTheme, currentChallenge, topWeeklyVotes, activeCampaign, oddMonthlyChallenge, activeSurveys, weeklyChallenge, featuredPerformances] = await Promise.all([
     db.article.findMany({
       where: { status: "APPROVED", deletedAt: null },
       include: { category: true, campaign: true, author: { include: { profile: true } } },
@@ -30,8 +36,8 @@ export default async function Home() {
       orderBy: { startsAt: "desc" },
     }),
     db.challenge.findFirst({
-      where: { status: "ACTIVE", startsAt: { lte: now }, endsAt: { gte: now } },
-      include: { _count: { select: { participations: true } } },
+      where: { status: "ACTIVE", isWeekly: false, startsAt: { lte: now }, endsAt: { gte: now } },
+      include: { _count: { select: { participations: true } }, odds: { include: { odd: true }, orderBy: { principal: "desc" }, take: 1 } },
       orderBy: { endsAt: "asc" },
     }),
     db.vote.groupBy({
@@ -52,6 +58,8 @@ export default async function Home() {
       orderBy: { endsAt: "asc" },
       take: 3,
     }),
+    getWeeklyChallenge(),
+    getCurrentUser().then((user) => listFeaturedPerformances(user?.id, 2)),
   ]);
   const oddMonthlyOdd = oddMonthlyChallenge?.odds[0]?.odd;
   const specialTheme = activeCampaign?.themePrompt
@@ -127,9 +135,13 @@ export default async function Home() {
     <section className={`section ${specialTheme ? "" : "section-soft"}`} style={specialTheme ? { paddingTop: 0 } : undefined}><div className="container">{currentTheme ? <div className="theme-card"><div><span className="eyebrow">Thème de la semaine</span><h2>{currentTheme.title}</h2><p>{currentTheme.description}</p><div className="theme-stats"><span><b>{currentTheme.articles.length}</b><small>participation{currentTheme.articles.length !== 1 ? "s" : ""}</small></span><span><b>{formatNumber(themeVotes)}</b><small>votes</small></span><span><b>{formatDay(currentTheme.endsAt)}</b><small>date de fin</small></span></div></div><div className="theme-cta"><Link className="button light" href="/dashboard/new-article">Participer au thème <ArrowRight size={17}/></Link><small>Tu peux écrire sous pseudonyme</small></div></div> : <div className="empty-note">Le prochain thème de la semaine arrive bientôt.</div>}</div></section>
 
 
+    {weeklyChallenge && <section className="section" style={{ paddingBottom: 0 }}><div className="container"><WeeklyChallengeBanner challenge={weeklyChallenge} /></div></section>}
+
     {activeSurveys.length > 0 && <section className="section" style={{ paddingBottom: 0 }}><div className="container"><div className="section-head"><div><span className="eyebrow">Baromètre jeunesse</span><h2>Donne ton avis</h2></div></div><div className="article-grid">{activeSurveys.map((survey) => <div className="speaker-card theme-preview" key={survey.id} style={{ borderTop: `4px solid ${survey.odd.color}` }}><span className="eyebrow" style={{ color: survey.odd.color }}>ODD {survey.odd.number} · {survey.odd.nameSimple}</span><h3>{survey.title}</h3><p>{survey._count.questions} question{survey._count.questions !== 1 ? "s" : ""} · jusqu’au {formatDay(survey.endsAt)}</p><div className="article-row-actions"><Link className="button small violet" href={`/sondages/${survey.id}`}>Je participe <ArrowRight size={15}/></Link><ShareButton path={`/sondages/${survey.id}`} title={survey.title} /></div></div>)}</div></div></section>}
 
     <section className="section"><div className="container"><div className="section-head"><div><span className="eyebrow">À lire maintenant</span><h2>Des voix qui résonnent</h2></div><Link className="arrow-link" href="/articles">Voir tous les articles <ArrowRight size={17}/></Link></div>{articles.length ? <div className="explorer-grid">{articles.map((article) => <ExplorerCard key={article.slug} article={article} />)}</div> : <div className="empty-note">Aucun article publié pour le moment. Les premières voix arrivent bientôt.</div>}</div></section>
+
+    {featuredPerformances.length > 0 && <section className="section" style={{ paddingTop: 0 }}><div className="container"><div className="section-head"><div><span className="eyebrow">La voix des jeunes</span><h2>Leurs idées à l’honneur</h2></div><Link className="arrow-link" href="/voix-des-jeunes">Voir la rubrique <ArrowRight size={17}/></Link></div><div className="performance-grid">{featuredPerformances.map((performance) => <PerformanceCard key={performance.id} performance={performance} sensitive={false} challengeTitle={performance.challenge.title} />)}</div></div></section>}
 
     <section className="section section-soft"><div className="container discover">
       <div className="discover-intro"><span className="eyebrow">La communauté</span><h2>Speakers à <em className="accent">découvrir</em></h2><p>Des jeunes curieux, courageux et engagés qui racontent le monde avec leurs propres mots.</p>
@@ -143,7 +155,7 @@ export default async function Home() {
       </div>
     </div></section>
 
-    {currentChallenge && <section className="section"><div className="container"><div className="challenge-banner"><div className="challenge-icon">♡</div><div><span className="eyebrow">Challenge en cours</span><h2>{currentChallenge.title}</h2><p>{currentChallenge.description}</p><div className="progress"><span style={{ width: `${challengeProgress}%` }}/></div></div><div className="challenge-side"><b>{formatNumber(currentChallenge._count.participations)}</b><small>participant{currentChallenge._count.participations !== 1 ? "s" : ""}</small><Link className="button violet" href={`/challenges/${currentChallenge.slug}`}>Je participe</Link></div></div></div></section>}
+    {currentChallenge && <section className="section"><div className="container"><div className="challenge-banner"><ChallengeCover imageUrl={currentChallenge.imageUrl} odd={currentChallenge.odds[0]?.odd} /><div><span className="eyebrow">Challenge en cours</span><h2>{currentChallenge.title}</h2><p>{currentChallenge.description}</p><div className="progress"><span style={{ width: `${challengeProgress}%` }}/></div></div><div className="challenge-side"><b>{formatNumber(currentChallenge._count.participations)}</b><small>participant{currentChallenge._count.participations !== 1 ? "s" : ""}</small><Link className="button violet" href={`/challenges/${currentChallenge.slug}`}>Je participe</Link></div></div></div></section>}
 
     <section className="section section-soft"><div className="container home-ranking"><div><span className="eyebrow">Top de la semaine</span><h2>Leurs mots ont<br/>touché la communauté.</h2><p>Chaque vote met en lumière une voix. Découvre les trois Young Speakers les plus soutenus ces sept derniers jours.</p><Link className="arrow-link" href="/speakers">Découvrir le classement <ArrowRight size={17}/></Link></div><div className="panel">{weeklyRanking.length ? weeklyRanking.map((speaker, index) => <div className="rank-card" key={speaker.username}><span className="rank" style={{ color: rankColors[index] }}><Medal size={22} /></span><span className="author"><Avatar initials={speaker.initials} color={speaker.color} size="sm"/><span><b>{speaker.name}</b><small>{speaker.articles} article{speaker.articles !== 1 ? "s" : ""} publié{speaker.articles !== 1 ? "s" : ""}</small></span></span><span className="rank-score"><ArrowUp size={14}/> {formatNumber(speaker.weeklyVotes)}</span></div>) : <div className="empty-note">Le classement apparaîtra avec les premiers speakers.</div>}</div></div></section>
 

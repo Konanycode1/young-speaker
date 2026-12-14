@@ -7,6 +7,7 @@ import { ProfileForm } from "@/components/profile-form";
 import { SettingsForm } from "@/components/settings-form";
 import { getAmbassadorInfo } from "@/lib/ambassador";
 import { getCurrentUser } from "@/lib/auth";
+import { commentTarget, commentTargetInclude } from "@/lib/comments";
 import { db } from "@/lib/db";
 import { formatDate, formatNumber } from "@/lib/dashboard";
 
@@ -22,7 +23,7 @@ export default async function AccountPage() {
     db.vote.count({ where: { userId: user.id } }),
     db.comment.findMany({
       where: { authorId: user.id, deletedAt: null },
-      include: { article: { select: { title: true, slug: true } } },
+      include: commentTargetInclude,
       orderBy: { createdAt: "desc" },
       take: 5,
     }),
@@ -48,8 +49,8 @@ export default async function AccountPage() {
     <section className="panel">
       <div className="section-head compact"><h2>Mes derniers commentaires</h2><Link className="arrow-link" href="/account/comments">Tout voir <ArrowRight size={15} /></Link></div>
       {comments.length ? <div className="account-comments">{comments.map((comment) => {
-        const slug = comment.article?.slug ?? comment.articleSlug;
-        return <article key={comment.id}><p>{comment.content}</p><small>{formatDate(comment.createdAt)}{comment.article?.title ? ` · ${comment.article.title}` : ""}</small>{slug && <Link href={`/articles/${slug}`}>Voir la discussion</Link>}</article>;
+        const target = commentTarget(comment);
+        return <article key={comment.id}><p>{comment.content}</p><small>{formatDate(comment.createdAt)}{target.title ? ` · ${target.title}` : ""}</small>{target.href && <Link href={target.href}>Voir la discussion</Link>}</article>;
       })}</div> : <div className="empty-note">Tu n’as pas encore commenté. Explore les voix de la communauté pour rejoindre une discussion.</div>}
     </section>
 

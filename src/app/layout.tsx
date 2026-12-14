@@ -8,6 +8,9 @@ import { getActiveCampaign } from "@/lib/campaign";
 import { getCurrentUser } from "@/lib/auth";
 import "./globals.css";
 
+// Un @import externe dans globals.css est supprimé à la compilation : les polices passent par un <link>.
+const FONTS_URL = "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,600&family=Manrope:wght@500;600;700;800&display=swap";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: { default: "Young Speaker — Ta voix compte", template: "%s — Young Speaker" },
@@ -26,7 +29,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     role: account.role,
     profile: account.profile ? { displayName: account.profile.displayName, username: account.profile.username } : null,
   } : null;
-  return <html lang="fr" suppressHydrationWarning data-scroll-behavior="smooth"><head><script dangerouslySetInnerHTML={{__html: `try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}`} } /></head><body>
+  return <html lang="fr" suppressHydrationWarning data-scroll-behavior="smooth"><head><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" /><link rel="stylesheet" href={FONTS_URL} /><script dangerouslySetInnerHTML={{__html: `try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}`} } /></head><body>
     <CampaignBanner campaign={campaign} />
     <Header initialUser={initialUser}/>
     <CampaignProvider campaign={campaign ? { name: campaign.name, color: campaign.color } : null}><main>{children}</main></CampaignProvider>

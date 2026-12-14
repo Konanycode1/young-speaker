@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArticleExplorer } from "@/components/article-explorer";
 import { db } from "@/lib/db";
 import { avatarColor, initials } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Les voix des jeunes", description: "Explore les articles, témoignages et opinions de la communauté Young Speaker." };
+export const metadata: Metadata = { title: "Les articles", description: "Explore les articles, témoignages et opinions de la communauté Young Speaker." };
 
 const FILTERS = ["Société", "Santé mentale", "Famille", "Jeunesse", "Éducation", "Développement personnel", "Bien-être psychologique", "Autres"];
 
@@ -37,5 +38,5 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   });
   const initialFilter = category && FILTERS.includes(category) ? category : "Tous";
 
-  return <><section className="page-hero container"><span className="eyebrow">Explorer</span><h1>Les voix des jeunes</h1><p>Des expériences vraies, des idées fortes et des mots qui nous rapprochent.</p></section><section className="container section" style={{ paddingTop: 0 }}><ArticleExplorer articles={articles} initialFilter={initialFilter} /></section></>;
+  return <><section className="page-hero container"><span className="eyebrow">Explorer</span><h1>Tous les articles</h1><p>Des expériences vraies, des idées fortes et des mots qui nous rapprochent. <Link className="text-link" href="/voix-des-jeunes">Voir les plus votés</Link></p></section><section className="container section" style={{ paddingTop: 0 }}><ArticleExplorer articles={articles} initialFilter={initialFilter} /></section></>;
 }

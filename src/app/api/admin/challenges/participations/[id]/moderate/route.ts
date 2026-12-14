@@ -19,9 +19,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!participation) return NextResponse.json({ error: "Témoignage introuvable ou déjà traité." }, { status: 404 });
   const approved = parsed.data.action === "approve";
   const rejectionReason = parsed.data.action === "reject" ? parsed.data.reason : null;
+  const isPerformance = participation.challenge.format !== "FREE";
+  const subject = isPerformance ? "Ta prestation" : "Ton témoignage";
+  const agreement = isPerformance ? "e" : "";
   const updated = await db.$transaction(async (transaction) => {
     const review = await transaction.challengeParticipation.update({ where: { id }, data: { experienceStatus: approved ? "APPROVED" : "REJECTED", experienceRejectionReason: rejectionReason } });
-    await transaction.notification.create({ data: { userId: participation.userId, type: approved ? "CHALLENGE_EXPERIENCE_APPROVED" : "CHALLENGE_EXPERIENCE_REJECTED", title: approved ? "Ton témoignage est approuvé" : "Ton témoignage est à revoir", body: approved ? `Ton retour sur « ${participation.challenge.title} » peut être partagé avec la communauté.` : rejectionReason!, href: `/challenges/${participation.challenge.slug}` } });
+    await transaction.notification.create({ data: { userId: participation.userId, type: approved ? "CHALLENGE_EXPERIENCE_APPROVED" : "CHALLENGE_EXPERIENCE_REJECTED", title: approved ? `${subject} est approuvé${agreement}` : `${subject} est à revoir`, body: approved ? `Ta participation à « ${participation.challenge.title} » est maintenant visible par la communauté.` : rejectionReason!, href: approved ? `/prestations/${id}` : `/challenges/${participation.challenge.slug}` } });
     return review;
   });
   return NextResponse.json({ data: updated });

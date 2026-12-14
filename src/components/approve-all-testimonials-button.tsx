@@ -9,7 +9,7 @@ export function ApproveAllTestimonialsButton({ count }: { count: number }) {
   const [error, setError] = useState("");
 
   async function approveAll() {
-    const confirmed = window.confirm(`Publier les ${count} témoignage${count !== 1 ? "s" : ""} en attente ? Ils deviendront visibles de tous sur /challenges.`);
+    const confirmed = window.confirm(`Publier ${count} participation${count !== 1 ? "s" : ""} en attente ? Elles seront visibles de tous. Les vidéos ne sont pas concernées : elles se valident une par une.`);
     if (!confirmed) return;
     setLoading(true);
     setError("");
@@ -21,7 +21,7 @@ export function ApproveAllTestimonialsButton({ count }: { count: number }) {
   }
 
   return <div>
-    <button className="button small violet" onClick={approveAll} disabled={loading}>{loading ? "Publication en cours…" : `Tout publier (${count})`}</button>
+    <button className="button small violet" onClick={approveAll} disabled={loading}>{loading ? "Publication en cours…" : `Publier tous les textes (${count})`}</button>
     {error && <p className="form-error" style={{ marginTop: ".5rem" }}>{error}</p>}
   </div>;
 }

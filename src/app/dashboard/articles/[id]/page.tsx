@@ -27,7 +27,7 @@ export default async function ReadMyArticle({ params }: { params: Promise<{ id: 
       <p className="helper-text" style={{ marginTop: "2rem", borderTop: "1px solid var(--border)", paddingTop: "1.2rem" }}>{formatNumber(article.views)} vues · {formatNumber(article.voteCount)} votes · {formatNumber(article.commentCount)} commentaire{article.commentCount !== 1 ? "s" : ""}</p>
     </div>
     {article.status === "APPROVED"
-      ? <Comments articleSlug={article.slug} />
+      ? <Comments endpoint={`/api/articles/${article.slug}/comments`} pagePath={`/articles/${article.slug}`} />
       : <div className="panel"><p className="helper-text">Les commentaires de la communauté seront visibles ici une fois l’article publié.</p></div>}
   </>;
 }
